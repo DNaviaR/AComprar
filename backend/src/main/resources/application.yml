@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: acomprar
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/acomprar}
+    username: ${DB_USER:acomprar}
+    password: ${DB_PASSWORD:acomprar}
+  jpa:
+    # El esquema lo gestiona Flyway; Hibernate solo comprueba que coincide.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  mvc:
+    problemdetails:
+      enabled: true
+
+app:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
