@@ -58,6 +58,11 @@ async function add() {
 }
 
 async function change(item: ListItem, changes: Partial<UpdateItemRequest>) {
+  // InputNumber emite el valor al perder el foco aunque no haya cambiado: evitamos llamadas inútiles.
+  const changed = (Object.keys(changes) as (keyof UpdateItemRequest)[]).some(
+    (k) => changes[k] !== item[k],
+  )
+  if (!changed) return
   try {
     await store.updateItem(item, changes)
   } catch (error) {
@@ -82,6 +87,7 @@ async function remove(item: ListItem) {
 }
 
 async function changeBudget(value: number | null) {
+  if (value === list.value?.budget) return
   try {
     await store.setBudget(value)
   } catch (error) {
@@ -162,18 +168,22 @@ onMounted(async () => {
           locale="es-ES"
           :min="0"
           placeholder="Sin presupuesto"
+          fluid
           @update:model-value="changeBudget"
         />
       </div>
       <div class="usage">
-        <span class="label">{{ list.purchasedCount }} de {{ list.itemCount }} comprados</span>
+        <span class="label">
+          {{ list.purchasedCount }} de {{ list.itemCount }} comprados
+          <template v-if="list.budget"> · {{ store.usage }} % del presupuesto</template>
+        </span>
         <ProgressBar
           v-if="list.budget"
           :value="Math.min(store.usage, 100)"
+          :show-value="false"
           :class="{ over: store.usage > 100 }"
-        >
-          {{ store.usage }} %
-        </ProgressBar>
+          style="height: 0.6rem"
+        />
       </div>
     </div>
 
@@ -216,6 +226,7 @@ onMounted(async () => {
     <DataTable
       :value="items"
       data-key="id"
+      scrollable
       :row-class="(i: ListItem) => (i.purchased ? 'purchased' : '')"
     >
       <template #empty>La lista está vacía. Añade productos arriba.</template>
@@ -304,7 +315,6 @@ onMounted(async () => {
 
 .title {
   margin: 0.25rem 0 1rem;
-  text-transform: capitalize;
 }
 
 .summary {

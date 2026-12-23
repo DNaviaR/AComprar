@@ -1,0 +1,13 @@
+# Perfil para entornos reales: se activa con SPRING_PROFILES_ACTIVE=prod
+logging:
+  structured:
+    # Logs en JSON (formato ECS) para que los lea una herramienta de monitorización.
+    format:
+      console: ecs
+
+springdoc:
+  # La documentación interactiva no se publica en producción.
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false

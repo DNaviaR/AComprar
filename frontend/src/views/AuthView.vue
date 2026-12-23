@@ -72,14 +72,10 @@ async function submit() {
         <Password
           v-model="password"
           input-id="password"
-          :feedback="!isLogin"
+          :feedback="false"
           toggle-mask
           :autocomplete="isLogin ? 'current-password' : 'new-password'"
           :invalid="!!errors.password"
-          prompt-label="Mínimo 8 caracteres"
-          weak-label="Débil"
-          medium-label="Media"
-          strong-label="Fuerte"
           fluid
         />
         <small v-if="errors.password" class="error">{{ errors.password }}</small>
