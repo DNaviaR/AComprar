@@ -5,17 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.acomprar.AbstractIntegrationTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 class ProductApiIT extends AbstractIntegrationTest {
 
     private MvcTestResult create(String json) {
-        return mvc.post()
-                .uri("/api/v1/products")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json)
-                .exchange();
+        return post("/api/v1/products", json);
     }
 
     private long createProduct(String name, long categoryId) {
@@ -80,7 +75,7 @@ class ProductApiIT extends AbstractIntegrationTest {
         createProduct("Manzanilla", 4);
         createProduct("Lejía", 6);
 
-        assertThat(mvc.get().uri("/api/v1/products?search=man&categoryId=1&size=1"))
+        assertThat(get("/api/v1/products?search=man&categoryId=1&size=1"))
                 .hasStatusOk()
                 .bodyJson()
                 .hasPathSatisfying("$.totalElements", v -> v.assertThat().isEqualTo(2))
@@ -88,7 +83,7 @@ class ProductApiIT extends AbstractIntegrationTest {
                 .extractingPath("$.content[0].name")
                 .isEqualTo("Mandarinas");
 
-        assertThat(mvc.get().uri("/api/v1/products"))
+        assertThat(get("/api/v1/products"))
                 .bodyJson()
                 .extractingPath("$.totalElements")
                 .isEqualTo(4);
@@ -98,12 +93,9 @@ class ProductApiIT extends AbstractIntegrationTest {
     void updatesAProduct() {
         long id = createProduct("Yogur", 3);
 
-        assertThat(mvc.put()
-                        .uri("/api/v1/products/{id}", id)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        assertThat(put("/api/v1/products/{id}", """
                                 {"name": "Yogur natural", "categoryId": 3, "unit": "PACK", "defaultPrice": 2.10}
-                                """))
+                                """, id))
                 .hasStatusOk()
                 .bodyJson()
                 .hasPathSatisfying("$.name", v -> v.assertThat().isEqualTo("Yogur natural"))
@@ -115,7 +107,29 @@ class ProductApiIT extends AbstractIntegrationTest {
     void deletesAProduct() {
         long id = createProduct("Atún", 2);
 
-        assertThat(mvc.delete().uri("/api/v1/products/{id}", id)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(mvc.get().uri("/api/v1/products/{id}", id)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete("/api/v1/products/{id}", id)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(get("/api/v1/products/{id}", id)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void eachUserOnlySeesTheirOwnProducts() {
+        long id = createProduct("Pan", 4);
+        token = register("otra@example.com");
+
+        assertThat(get("/api/v1/products"))
+                .bodyJson()
+                .extractingPath("$.totalElements")
+                .isEqualTo(0);
+        assertThat(get("/api/v1/products/{id}", id)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete("/api/v1/products/{id}", id)).hasStatus(HttpStatus.NOT_FOUND);
+        // Otro usuario sí puede tener un producto con el mismo nombre
+        assertThat(create("""
+                        {"name": "Pan", "categoryId": 4, "unit": "UNIT"}
+                        """)).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void requiresAuthentication() {
+        assertThat(mvc.get().uri("/api/v1/products")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 }

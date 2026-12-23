@@ -1,7 +1,17 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
+import Button from 'primevue/button'
 import ConfirmDialog from 'primevue/confirmdialog'
 import Toast from 'primevue/toast'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const router = useRouter()
+
+function logout() {
+  auth.logout()
+  router.push({ name: 'login' })
+}
 </script>
 
 <template>
@@ -12,10 +22,16 @@ import Toast from 'primevue/toast'
       <i class="pi pi-shopping-cart" aria-hidden="true"></i>
       <h1>AComprar</h1>
     </RouterLink>
-    <nav class="app-nav">
-      <RouterLink to="/lists">Mis listas</RouterLink>
-      <RouterLink to="/products">Productos</RouterLink>
-    </nav>
+    <template v-if="auth.isAuthenticated">
+      <nav class="app-nav">
+        <RouterLink to="/lists">Mis listas</RouterLink>
+        <RouterLink to="/products">Productos</RouterLink>
+      </nav>
+      <div class="user">
+        <span class="email" data-test="user-email">{{ auth.email }}</span>
+        <Button label="Salir" icon="pi pi-sign-out" text size="small" @click="logout" />
+      </div>
+    </template>
   </header>
   <main class="app-main">
     <RouterView />
@@ -60,9 +76,31 @@ import Toast from 'primevue/toast'
   color: var(--p-primary-color);
 }
 
+.user {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.email {
+  color: var(--p-text-muted-color);
+  font-size: 0.875rem;
+}
+
 .app-main {
   max-width: 1040px;
   margin: 2rem auto;
   padding: 0 1rem;
+}
+
+@media (max-width: 640px) {
+  .app-header {
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .email {
+    display: none;
+  }
 }
 </style>

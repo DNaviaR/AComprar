@@ -15,7 +15,7 @@ class ShoppingListTest {
 
     private static Product product(long id, String name, String defaultPrice) {
         Product product =
-                new Product(name, Unit.UNIT, defaultPrice == null ? null : new BigDecimal(defaultPrice), null);
+                new Product(null, name, Unit.UNIT, defaultPrice == null ? null : new BigDecimal(defaultPrice), null);
         ReflectionTestUtils.setField(product, "id", id);
         return product;
     }
@@ -26,7 +26,7 @@ class ShoppingListTest {
 
     @Test
     void usesTheProductDefaultPriceWhenNoneIsGiven() {
-        ShoppingList list = new ShoppingList(2027, 1, null);
+        ShoppingList list = new ShoppingList(null, 2027, 1, null);
 
         ListItem item = list.addItem(product(1, "Leche", "0.95"), amount("6"), null);
 
@@ -36,7 +36,7 @@ class ShoppingListTest {
 
     @Test
     void doesNotAllowTheSameProductTwice() {
-        ShoppingList list = new ShoppingList(2027, 1, null);
+        ShoppingList list = new ShoppingList(null, 2027, 1, null);
         list.addItem(product(1, "Pan", "1.20"), amount("1"), null);
 
         assertThatThrownBy(() -> list.addItem(product(1, "Pan", "1.20"), amount("2"), null))
@@ -46,7 +46,7 @@ class ShoppingListTest {
 
     @Test
     void estimatedTotalAddsEveryLineAndIgnoresMissingPrices() {
-        ShoppingList list = new ShoppingList(2027, 1, null);
+        ShoppingList list = new ShoppingList(null, 2027, 1, null);
         list.addItem(product(1, "Manzanas", "2.49"), amount("1.5"), null); // 3.735 -> 3.74
         list.addItem(product(2, "Agua", "0.30"), amount("12"), null); // 3.60
         list.addItem(product(3, "Regalo", null), amount("1"), null); // sin precio
@@ -56,7 +56,7 @@ class ShoppingListTest {
 
     @Test
     void spentTotalOnlyCountsPurchasedLinesWithAnAmount() {
-        ShoppingList list = new ShoppingList(2027, 1, null);
+        ShoppingList list = new ShoppingList(null, 2027, 1, null);
         ListItem bread = list.addItem(product(1, "Pan", "1.20"), amount("1"), null);
         ListItem milk = list.addItem(product(2, "Leche", "0.95"), amount("6"), null);
         list.addItem(product(3, "Café", "4.00"), amount("1"), null);
@@ -70,7 +70,7 @@ class ShoppingListTest {
 
     @Test
     void copyKeepsProductsAndQuantitiesButResetsPurchases() {
-        ShoppingList december = new ShoppingList(2026, 12, amount("300"));
+        ShoppingList december = new ShoppingList(null, 2026, 12, amount("300"));
         ListItem bread = december.addItem(product(1, "Pan", "1.20"), amount("2"), null);
         bread.update(amount("2"), amount("1.20"), amount("2.40"), true);
 

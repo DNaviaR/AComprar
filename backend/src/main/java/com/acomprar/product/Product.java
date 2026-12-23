@@ -1,5 +1,6 @@
 package com.acomprar.product;
 
+import com.acomprar.auth.AppUser;
 import com.acomprar.category.Category;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -38,11 +39,17 @@ public class Product {
     @JoinColumn(name = "category_id")
     private Category category;
 
+    /** Dueño del producto: cada usuario tiene su propio catálogo. */
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id")
+    private AppUser owner;
+
     protected Product() {
         // requerido por JPA
     }
 
-    public Product(String name, Unit unit, BigDecimal defaultPrice, Category category) {
+    public Product(AppUser owner, String name, Unit unit, BigDecimal defaultPrice, Category category) {
+        this.owner = owner;
         this.name = name;
         this.unit = unit;
         this.defaultPrice = defaultPrice;

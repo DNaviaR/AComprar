@@ -1,5 +1,6 @@
 package com.acomprar.shoppinglist;
 
+import com.acomprar.auth.CurrentUser;
 import com.acomprar.common.ConflictException;
 import com.acomprar.common.NotFoundException;
 import com.acomprar.product.Product;
@@ -21,15 +22,17 @@ class ShoppingListService {
 
     private final ShoppingListRepository lists;
     private final ProductRepository products;
+    private final CurrentUser currentUser;
 
-    ShoppingListService(ShoppingListRepository lists, ProductRepository products) {
+    ShoppingListService(ShoppingListRepository lists, ProductRepository products, CurrentUser currentUser) {
         this.lists = lists;
         this.products = products;
+        this.currentUser = currentUser;
     }
 
     @Transactional(readOnly = true)
     List<ShoppingListSummary> findByYear(int year) {
-        return lists.findByYearOrderByMonthAsc(year).stream()
+        return lists.findByOwnerIdAndYearOrderByMonthAsc(currentUser.id(), year).stream()
                 .map(ShoppingListSummary::from)
                 .toList();
     }
@@ -41,8 +44,8 @@ class ShoppingListService {
 
     ShoppingListResponse create(CreateListRequest request) {
         ensureMonthIsFree(request.year(), request.month());
-        return ShoppingListResponse.from(
-                lists.save(new ShoppingList(request.year(), request.month(), request.budget())));
+        return ShoppingListResponse.from(lists.save(
+                new ShoppingList(currentUser.reference(), request.year(), request.month(), request.budget())));
     }
 
     ShoppingListResponse copy(Long id, CopyListRequest request) {
@@ -63,7 +66,7 @@ class ShoppingListService {
 
     ShoppingListResponse addItem(Long listId, AddItemRequest request) {
         ShoppingList list = find(listId);
-        Product product = products.findById(request.productId())
+        Product product = products.findByIdAndOwnerId(request.productId(), currentUser.id())
                 .orElseThrow(() -> new NotFoundException("Producto", request.productId()));
         list.addItem(product, request.quantity(), request.estimatedUnitPrice());
         // flush para que la línea nueva reciba su id antes de construir la respuesta
@@ -85,11 +88,12 @@ class ShoppingListService {
     }
 
     private ShoppingList find(Long id) {
-        return lists.findWithItemsById(id).orElseThrow(() -> new NotFoundException("Lista", id));
+        return lists.findWithItemsByIdAndOwnerId(id, currentUser.id())
+                .orElseThrow(() -> new NotFoundException("Lista", id));
     }
 
     private void ensureMonthIsFree(int year, int month) {
-        if (lists.existsByYearAndMonth(year, month)) {
+        if (lists.existsByOwnerIdAndYearAndMonth(currentUser.id(), year, month)) {
             throw new ConflictException("Ya tienes una lista para %02d/%d".formatted(month, year));
         }
     }

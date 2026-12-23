@@ -1,14 +1,18 @@
 package com.acomprar.shoppinglist;
 
+import com.acomprar.auth.AppUser;
 import com.acomprar.common.ConflictException;
 import com.acomprar.common.NotFoundException;
 import com.acomprar.product.Product;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
@@ -30,6 +34,10 @@ public class ShoppingList {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id")
+    private AppUser owner;
+
     @Column(nullable = false)
     private int year;
 
@@ -47,7 +55,8 @@ public class ShoppingList {
         // requerido por JPA
     }
 
-    public ShoppingList(int year, int month, BigDecimal budget) {
+    public ShoppingList(AppUser owner, int year, int month, BigDecimal budget) {
+        this.owner = owner;
         this.year = year;
         this.month = month;
         this.budget = budget;
@@ -76,7 +85,7 @@ public class ShoppingList {
 
     /** Crea la lista de otro mes con los mismos productos y cantidades, sin marcar nada como comprado. */
     public ShoppingList copyTo(int year, int month) {
-        ShoppingList copy = new ShoppingList(year, month, budget);
+        ShoppingList copy = new ShoppingList(owner, year, month, budget);
         items.forEach(i -> copy.addItem(i.getProduct(), i.getQuantity(), i.getEstimatedUnitPrice()));
         return copy;
     }

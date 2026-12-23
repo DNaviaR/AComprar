@@ -9,7 +9,7 @@ class CategoryApiIT extends AbstractIntegrationTest {
 
     @Test
     void listsCategoriesInOrder() {
-        assertThat(mvc.get().uri("/api/v1/categories"))
+        assertThat(get("/api/v1/categories"))
                 .hasStatusOk()
                 .bodyJson()
                 .hasPathSatisfying("$.length()", v -> v.assertThat().isEqualTo(8))

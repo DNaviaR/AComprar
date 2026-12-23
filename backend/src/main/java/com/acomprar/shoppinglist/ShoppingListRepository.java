@@ -9,10 +9,10 @@ public interface ShoppingListRepository extends JpaRepository<ShoppingList, Long
 
     /** Carga las listas del año con sus líneas y productos en una sola consulta (evita el problema N+1). */
     @EntityGraph(attributePaths = {"items", "items.product"})
-    List<ShoppingList> findByYearOrderByMonthAsc(int year);
+    List<ShoppingList> findByOwnerIdAndYearOrderByMonthAsc(Long ownerId, int year);
 
     @EntityGraph(attributePaths = {"items", "items.product", "items.product.category"})
-    Optional<ShoppingList> findWithItemsById(Long id);
+    Optional<ShoppingList> findWithItemsByIdAndOwnerId(Long id, Long ownerId);
 
-    boolean existsByYearAndMonth(int year, int month);
+    boolean existsByOwnerIdAndYearAndMonth(Long ownerId, int year, int month);
 }

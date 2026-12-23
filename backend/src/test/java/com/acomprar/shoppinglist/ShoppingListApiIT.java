@@ -6,7 +6,6 @@ import com.acomprar.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 
 class ShoppingListApiIT extends AbstractIntegrationTest {
@@ -21,20 +20,10 @@ class ShoppingListApiIT extends AbstractIntegrationTest {
     }
 
     private long insertProduct(String name, long categoryId, String price) {
-        return jdbc.queryForObject(
-                "INSERT INTO product (name, unit, default_price, category_id) VALUES (?, 'UNIT', ?::numeric, ?) RETURNING id",
-                Long.class,
-                name,
-                price,
-                categoryId);
-    }
-
-    private MvcTestResult post(String uri, String json, Object... vars) {
-        return mvc.post()
-                .uri(uri, vars)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json)
-                .exchange();
+        return jdbc.queryForObject("""
+                INSERT INTO product (name, unit, default_price, category_id, user_id)
+                VALUES (?, 'UNIT', ?::numeric, ?, ?) RETURNING id
+                """, Long.class, name, price, categoryId, userId("diego@example.com"));
     }
 
     private long createList(int year, int month) {
@@ -120,12 +109,9 @@ class ShoppingListApiIT extends AbstractIntegrationTest {
                 """.formatted(bread), list);
         long item = itemId(list, bread);
 
-        assertThat(mvc.put()
-                        .uri("/api/v1/lists/{id}/items/{itemId}", list, item)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("""
+        assertThat(put("/api/v1/lists/{id}/items/{itemId}", """
                                 {"quantity": 2, "estimatedUnitPrice": 1.20, "paidAmount": 2.50, "purchased": true}
-                                """))
+                                """, list, item))
                 .hasStatusOk()
                 .bodyJson()
                 .hasPathSatisfying("$.purchasedCount", v -> v.assertThat().isEqualTo(1))
@@ -140,7 +126,7 @@ class ShoppingListApiIT extends AbstractIntegrationTest {
                 {"productId": %d, "quantity": 2}
                 """.formatted(bread), list);
 
-        assertThat(mvc.delete().uri("/api/v1/lists/{id}/items/{itemId}", list, itemId(list, bread)))
+        assertThat(delete("/api/v1/lists/{id}/items/{itemId}", list, itemId(list, bread)))
                 .hasStatusOk()
                 .bodyJson()
                 .extractingPath("$.itemCount")
@@ -174,7 +160,7 @@ class ShoppingListApiIT extends AbstractIntegrationTest {
                 {"productId": %d, "quantity": 1}
                 """.formatted(bread), january);
 
-        assertThat(mvc.get().uri("/api/v1/lists?year=2027"))
+        assertThat(get("/api/v1/lists?year=2027"))
                 .hasStatusOk()
                 .bodyJson()
                 .hasPathSatisfying("$.length()", v -> v.assertThat().isEqualTo(2))
@@ -190,7 +176,7 @@ class ShoppingListApiIT extends AbstractIntegrationTest {
                 {"productId": %d, "quantity": 1}
                 """.formatted(bread), list);
 
-        assertThat(mvc.delete().uri("/api/v1/products/{id}", bread))
+        assertThat(delete("/api/v1/products/{id}", bread))
                 .hasStatus(HttpStatus.CONFLICT)
                 .bodyJson()
                 .extractingPath("$.detail")
@@ -201,7 +187,36 @@ class ShoppingListApiIT extends AbstractIntegrationTest {
     void deletesAList() {
         long list = createList(2027, 1);
 
-        assertThat(mvc.delete().uri("/api/v1/lists/{id}", list)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(mvc.get().uri("/api/v1/lists/{id}", list)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(delete("/api/v1/lists/{id}", list)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(get("/api/v1/lists/{id}", list)).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void eachUserHasTheirOwnListsAndCanReuseMonths() {
+        long list = createList(2027, 1);
+        token = register("otra@example.com");
+
+        assertThat(get("/api/v1/lists?year=2027"))
+                .bodyJson()
+                .extractingPath("$.length()")
+                .isEqualTo(0);
+        assertThat(get("/api/v1/lists/{id}", list)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(post("/api/v1/lists", """
+                        {"year": 2027, "month": 1}
+                        """)).hasStatus(HttpStatus.CREATED);
+    }
+
+    @Test
+    void cannotAddAnotherUsersProduct() {
+        token = register("otra@example.com");
+        assertThat(post("/api/v1/lists", """
+                        {"year": 2027, "month": 1}
+                        """)).hasStatus(HttpStatus.CREATED);
+        long list = jdbc.queryForObject(
+                "SELECT id FROM shopping_list WHERE user_id = ?", Long.class, userId("otra@example.com"));
+
+        assertThat(post("/api/v1/lists/{id}/items", """
+                        {"productId": %d, "quantity": 1}
+                        """.formatted(bread), list)).hasStatus(HttpStatus.NOT_FOUND);
     }
 }

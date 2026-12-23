@@ -1,5 +1,6 @@
 package com.acomprar.product;
 
+import com.acomprar.auth.CurrentUser;
 import com.acomprar.category.Category;
 import com.acomprar.category.CategoryRepository;
 import com.acomprar.common.ConflictException;
@@ -17,17 +18,21 @@ public class ProductService {
     private final ProductRepository products;
     private final CategoryRepository categories;
     private final ProductMapper mapper;
+    private final CurrentUser currentUser;
 
-    public ProductService(ProductRepository products, CategoryRepository categories, ProductMapper mapper) {
+    public ProductService(
+            ProductRepository products, CategoryRepository categories, ProductMapper mapper, CurrentUser currentUser) {
         this.products = products;
         this.categories = categories;
         this.mapper = mapper;
+        this.currentUser = currentUser;
     }
 
     @Transactional(readOnly = true)
     public PageResponse<ProductResponse> search(String search, Long categoryId, Pageable pageable) {
         String text = search == null ? "" : search.strip();
-        return PageResponse.from(products.search(text, categoryId, pageable).map(mapper::toResponse));
+        return PageResponse.from(
+                products.search(currentUser.id(), text, categoryId, pageable).map(mapper::toResponse));
     }
 
     @Transactional(readOnly = true)
@@ -37,17 +42,18 @@ public class ProductService {
 
     public ProductResponse create(ProductRequest request) {
         String name = request.name().strip();
-        if (products.existsByNameIgnoreCase(name)) {
+        if (products.existsByOwnerIdAndNameIgnoreCase(currentUser.id(), name)) {
             throw duplicated(name);
         }
-        Product product = new Product(name, request.unit(), request.defaultPrice(), category(request.categoryId()));
+        Product product = new Product(
+                currentUser.reference(), name, request.unit(), request.defaultPrice(), category(request.categoryId()));
         return mapper.toResponse(products.save(product));
     }
 
     public ProductResponse update(Long id, ProductRequest request) {
         Product product = find(id);
         String name = request.name().strip();
-        if (products.existsByNameIgnoreCaseAndIdNot(name, id)) {
+        if (products.existsByOwnerIdAndNameIgnoreCaseAndIdNot(currentUser.id(), name, id)) {
             throw duplicated(name);
         }
         product.update(name, request.unit(), request.defaultPrice(), category(request.categoryId()));
@@ -66,8 +72,10 @@ public class ProductService {
         }
     }
 
-    Product find(Long id) {
-        return products.findWithCategoryById(id).orElseThrow(() -> new NotFoundException("Producto", id));
+    /** Un producto de otro usuario se trata como inexistente (404): no revelamos que existe. */
+    private Product find(Long id) {
+        return products.findWithCategoryByIdAndOwnerId(id, currentUser.id())
+                .orElseThrow(() -> new NotFoundException("Producto", id));
     }
 
     private Category category(Long id) {

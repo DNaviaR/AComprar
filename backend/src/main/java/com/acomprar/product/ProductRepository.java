@@ -14,15 +14,22 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @EntityGraph(attributePaths = "category")
     @Query("""
             SELECT p FROM Product p
-            WHERE lower(p.name) LIKE lower(concat('%', :search, '%'))
+            WHERE p.owner.id = :ownerId
+              AND lower(p.name) LIKE lower(concat('%', :search, '%'))
               AND (:categoryId IS NULL OR p.category.id = :categoryId)
             """)
-    Page<Product> search(@Param("search") String search, @Param("categoryId") Long categoryId, Pageable pageable);
+    Page<Product> search(
+            @Param("ownerId") Long ownerId,
+            @Param("search") String search,
+            @Param("categoryId") Long categoryId,
+            Pageable pageable);
 
     @EntityGraph(attributePaths = "category")
-    Optional<Product> findWithCategoryById(Long id);
+    Optional<Product> findWithCategoryByIdAndOwnerId(Long id, Long ownerId);
 
-    boolean existsByNameIgnoreCase(String name);
+    Optional<Product> findByIdAndOwnerId(Long id, Long ownerId);
 
-    boolean existsByNameIgnoreCaseAndIdNot(String name, Long id);
+    boolean existsByOwnerIdAndNameIgnoreCase(Long ownerId, String name);
+
+    boolean existsByOwnerIdAndNameIgnoreCaseAndIdNot(Long ownerId, String name, Long id);
 }
