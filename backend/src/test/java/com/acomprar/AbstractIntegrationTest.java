@@ -27,6 +27,6 @@ public abstract class AbstractIntegrationTest {
     @BeforeEach
     void cleanDatabase() {
         // Las categorías son datos de referencia de la migración V1: no se borran.
-        jdbc.execute("TRUNCATE TABLE product RESTART IDENTITY CASCADE");
+        jdbc.execute("TRUNCATE TABLE list_item, shopping_list, product RESTART IDENTITY CASCADE");
     }
 }

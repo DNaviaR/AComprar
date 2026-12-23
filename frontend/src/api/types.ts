@@ -37,3 +37,38 @@ export interface ApiProblem {
   detail: string
   errors?: Record<string, string>
 }
+
+export interface ListItem {
+  id: number
+  productId: number
+  productName: string
+  categoryName: string
+  unit: Unit
+  quantity: number
+  estimatedUnitPrice: number | null
+  estimatedTotal: number
+  paidAmount: number | null
+  purchased: boolean
+}
+
+export interface ShoppingListSummary {
+  id: number
+  year: number
+  month: number
+  budget: number | null
+  estimatedTotal: number
+  spentTotal: number
+  itemCount: number
+  purchasedCount: number
+}
+
+export interface ShoppingList extends ShoppingListSummary {
+  items: ListItem[]
+}
+
+export interface UpdateItemRequest {
+  quantity: number
+  estimatedUnitPrice: number | null
+  paidAmount: number | null
+  purchased: boolean
+}

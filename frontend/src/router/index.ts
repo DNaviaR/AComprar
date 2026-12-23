@@ -1,13 +1,19 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import HomeView from '../views/HomeView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    { path: '/', redirect: { name: 'lists' } },
     {
-      path: '/',
-      name: 'home',
-      component: HomeView,
+      path: '/lists',
+      name: 'lists',
+      component: () => import('../views/ListsView.vue'),
+    },
+    {
+      path: '/lists/:id',
+      name: 'list-detail',
+      component: () => import('../views/ListDetailView.vue'),
+      props: true,
     },
     {
       path: '/products',

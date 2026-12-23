@@ -5,6 +5,7 @@ import com.acomprar.category.CategoryRepository;
 import com.acomprar.common.ConflictException;
 import com.acomprar.common.NotFoundException;
 import com.acomprar.common.PageResponse;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,7 +55,15 @@ public class ProductService {
     }
 
     public void delete(Long id) {
-        products.delete(find(id));
+        Product product = find(id);
+        try {
+            products.delete(product);
+            // flush para que la base de datos compruebe ya la clave ajena con list_item
+            products.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new ConflictException(
+                    "\"%s\" está en alguna lista y no se puede borrar".formatted(product.getName()));
+        }
     }
 
     Product find(Long id) {

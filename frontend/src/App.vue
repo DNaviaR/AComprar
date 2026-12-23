@@ -13,6 +13,7 @@ import Toast from 'primevue/toast'
       <h1>AComprar</h1>
     </RouterLink>
     <nav class="app-nav">
+      <RouterLink to="/lists">Mis listas</RouterLink>
       <RouterLink to="/products">Productos</RouterLink>
     </nav>
   </header>
